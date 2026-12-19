@@ -1,0 +1,188 @@
+name: Release
+
+# Releases when a PR titled with its version is merged, e.g. "v0.2.0: water steps by quarter", or by hand
+# (Actions → Release → Run workflow). Everything is in this one workflow because PyPI's trusted publisher is
+# registered for release.yaml (a workflow it calls would be refused).
+# A PR whose title doesn't start with a version releases nothing, and neither does one with "[skip release]" in its
+# title, or on a line of its own in its description.
+#   1. The version comes from the PR title (or the version typed in).
+#   2. CHANGELOG.md must have a section headed "## v0.2.0 (YYYY-MM-DD)": its text becomes the release notes.
+#   3. Creates the GitHub release on the merge commit (b / rc versions as pre-releases).
+#   4. Builds the sdist and wheel with that version and publishes them to PyPI (trusted publishing, no token;
+#      the `pypi` environment can ask the maintainer to approve first).
+#   5. Comments on the issues the release notes name.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.2.0. CHANGELOG.md needs a '## v0.2.0 (date)' section."
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  prepare:
+    name: Create the release
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true && startsWith(github.event.pull_request.title, 'v'))
+    permissions:
+      contents: write  # create the release and its tag
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      target: ${{ steps.version.outputs.target }}
+    steps:
+      - name: Check out the merged commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Version from the PR title or input
+        id: version
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          INPUT: ${{ inputs.version }}
+          TARGET: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+        run: |
+          if [ -z "$INPUT" ] && { printf '%s' "$TITLE" | grep -qiF '[skip release]' \
+              || printf '%s\n' "$BODY" | tr -d '\r' | grep -qixE '[[:space:]]*\[skip release\][[:space:]]*'; }; then
+            echo "::notice::The PR says [skip release], so nothing is released. Release later with Actions → Release → Run workflow."
+            exit 0
+          fi
+          RAW="${INPUT:-$TITLE}"
+          FIRST="${RAW%%[: ]*}"
+          if ! echo "$FIRST" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+((b|rc)[0-9]+)?$'; then
+            echo "::notice::'$FIRST' isn't a version, so nothing is released. Title a PR 'v0.2.0: ...' to release on merge."
+            exit 0
+          fi
+          TAG="v${FIRST#v}"
+          PRE=false
+          if echo "$TAG" | grep -Eq '(b|rc)[0-9]+$'; then PRE=true; fi
+          {
+            echo "tag=$TAG"
+            echo "prerelease=$PRE"
+            echo "target=$TARGET"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (pre-release: $PRE)"
+
+      - name: Release notes from CHANGELOG.md
+        if: steps.version.outputs.tag != ''
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          awk -v tag="$TAG" '
+            index($0, "## " tag " (") == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no '## $TAG (YYYY-MM-DD)' section. Add one, then run Release by hand with $TAG."
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Create the release
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRE: ${{ steps.version.outputs.prerelease }}
+          TARGET: ${{ steps.version.outputs.target }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Use the next version in the PR title (and CHANGELOG.md)."
+            exit 1
+          fi
+          FLAGS=()
+          if [ "$PRE" = "true" ]; then FLAGS+=(--prerelease); else FLAGS+=(--latest); fi
+          gh release create "$TAG" --target "$TARGET" --title "$TAG" --notes-file notes.md "${FLAGS[@]}"
+
+  build:
+    name: Build the package
+    needs: prepare
+    if: needs.prepare.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Set the version from the tag, build and check
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          sed -i "s/^__version__ = \".*\"/__version__ = \"$VERSION\"/" src/utility_tariff_engine/__init__.py
+          grep -q "^__version__ = \"$VERSION\"" src/utility_tariff_engine/__init__.py
+          pip install build==1.6.1 twine==7.0.0
+          python -m build
+          twine check --strict dist/*
+          test -f "dist/utility_tariff_engine-$VERSION-py3-none-any.whl"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/utility-tariff-engine/
+    permissions:
+      id-token: write  # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+
+  attach:
+    name: Attach the files to the GitHub release
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # upload to the release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  notify:
+    name: Notify issues
+    needs: [prepare, publish]
+    permissions:
+      issues: write
+      contents: read
+    # The standard local-path form, which actionlint and every runner understand
+    uses: ./.github/workflows/release_references.yaml  # zizmor: ignore[self-repository]
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}

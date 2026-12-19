@@ -1,0 +1,76 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Settings in ruff.toml. Each finding shows as an annotation on the line it's about.
+      - uses: astral-sh/ruff-action@v4.1.0
+        with:
+          version: "0.16.9"  # pinned so a new Ruff release can't fail a build by itself
+          args: check --output-format=github
+
+  pytest:
+    name: Pytest (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Home Assistant 2026.x runs 3.13 and 3.14: the engine runs on both
+        python: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+
+      - name: Install the package and its test requirements
+        run: pip install -e . -r requirements_test.txt
+
+      - name: Run tests
+        run: python -m pytest -q
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # The engine is pure Python: Home Assistant imports it, never the other way round
+      - name: No Home Assistant imports
+        run: |
+          if grep -rnE '^\s*(from|import)\s+homeassistant' src/; then
+            echo "::error::The engine must not import Home Assistant"
+            exit 1
+          fi
+
+      - name: Build the sdist and wheel, and check them
+        run: |
+          pip install build==1.6.1 twine==7.0.0
+          python -m build
+          twine check --strict dist/*
+          unzip -l dist/*.whl | grep -q 'utility_tariff_engine/schema/tariff-plan.schema.json'

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Roving-Ronin/Utility-Tariff-Engine/discussions
+    about: Ask in Discussions. Use an issue only for a bug or a feature request.
+  - name: Tariff plans (Utility Tariff Assistant)
+    url: https://roving-ronin.github.io/Utility-Tariff-Assistant/
+    about: Wrong or missing tariff plans belong in Utility Tariff Assistant's plan library. Confirm or report a plan from its page.
+  - name: Home Assistant problems
+    url: https://github.com/Roving-Ronin/Utility-Bill-Assistant/issues
+    about: Setup, sensors or the dashboard belong to Utility Tariff Assistant or Utility Bill Assistant.

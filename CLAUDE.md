@@ -18,7 +18,9 @@ Utility Tariff Engine (`Roving-Ronin/Utility-Tariff-Engine`, PyPI `utility-tarif
 - Both install this package through their `manifest.json` `requirements`, so a plan is priced the same in each.
 
 Licence: **MIT** (the LICENSE). The code moved here from UTA's `custom_components/utility_tariff_assistant/engine/`;
-every commit to those files was made for the maintainer, who relicensed them MIT (2026-12-19). Never bring in code
+every commit to those files was made for the maintainer, who relicensed them MIT (2026-12-19). `counters.py` is
+UTA's gas and water runtimes' counting, moved the same way (Option 1 stage 3, maintainer 2026-12-19), for Utility Bill
+Assistant to count gas and water itself. Never bring in code
 from elsewhere without checking its licence; never copy UTA's non-engine code (GPL-3.0).
 
 **What stays in UTA** (library tooling, not pricing): `importers/` (Energy Made Easy and energy-manager converters),
@@ -53,7 +55,8 @@ the schema in the wheel), Security (zizmor, actionlint, CodeQL for actions and p
 | `billing.py` | `BillingCycle`: when bill periods start |
 | `plan_types.py` | Plan types (Single rate, Time of use, Demand, Controlled load) and `types_match` |
 | `gas.py` | Gas: m³ → MJ, blocks priced over a bill (water's steps too), `scale_to_reads` |
-| `water.py` | Water: fixed charges by meter size and sewer, usage split into water and sewerage |
+| `water.py` | Water: fixed charges by meter size and sewer, usage split into water and sewerage; `home_settings`, `on_water_bill`, `BILL_INCLUDES` |
+| `counters.py` | `GasCounter` / `WaterCounter`: a meter counted per local day (a sensor's readings, readings by hand, bills entered; a bill's reads are definitive), finished bills, totals and prices on a plan (`GasPricing`, `WaterPricing`). Hold state only: the integration stores them (`to_dict` / `load`), sets `cycle` and passes `today` |
 
 ## Rules
 

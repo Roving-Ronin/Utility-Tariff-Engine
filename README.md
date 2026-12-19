@@ -11,6 +11,7 @@
 [![activity][activity-badge]][commits-url]
 [![Tests][tests-badge]][tests-url]
 [![Security][security-badge]][security-url]
+[![Buy Me a Coffee][bmac-badge]][bmac-url]
 
 ___
 
@@ -60,6 +61,7 @@ MIT (the [LICENSE](LICENSE)). The code moved here from Utility Tariff Assistant 
 both integrations can use it. The plan library's data stays in Utility Tariff Assistant, under CC BY 4.0.
 
 <!-- Badges -->
+[bmac-badge]: https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black
 [pypi-badge]: https://img.shields.io/pypi/v/utility-tariff-engine?style=flat-square&label=PyPI&color=blue
 [python-badge]: https://img.shields.io/pypi/pyversions/utility-tariff-engine?style=flat-square&label=Python
 [downloads-badge]: https://img.shields.io/pypi/dm/utility-tariff-engine?style=flat-square&label=Downloads
@@ -72,6 +74,7 @@ both integrations can use it. The plan library's data stays in Utility Tariff As
 [security-badge]: https://img.shields.io/github/actions/workflow/status/Roving-Ronin/Utility-Tariff-Engine/security.yaml?branch=main&label=Security&style=flat-square
 
 <!-- References -->
+[bmac-url]: https://www.buymeacoffee.com/rovingronin
 [pypi-url]: https://pypi.org/project/utility-tariff-engine/
 [repo-url]: https://github.com/Roving-Ronin/Utility-Tariff-Engine
 [release-url]: https://github.com/Roving-Ronin/Utility-Tariff-Engine/releases

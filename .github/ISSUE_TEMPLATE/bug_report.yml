@@ -1,0 +1,93 @@
+name: Bug report
+description: A wrong price, period, bill or forecast from Utility Tariff Engine
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **NOTE:** Before you start, please check the following.
+
+        - Make sure no [similar issues (including closed ones)](https://github.com/Roving-Ronin/Utility-Tariff-Engine/issues?q=is%3Aissue+label%3Abug) exist.
+        - **Wrong rates or times in a tariff plan itself?** The plans come from Utility Tariff Assistant's library: report the plan from its [plan browser](https://roving-ronin.github.io/Utility-Tariff-Assistant/) page instead.
+        - **A problem in Home Assistant** (setup, sensors, the dashboard)? Report it on [Utility Tariff Assistant](https://github.com/Roving-Ronin/Utility-Tariff-Assistant/issues) or [Utility Bill Assistant](https://github.com/Roving-Ronin/Utility-Bill-Assistant/issues). This repo is the pricing maths they share.
+
+        Thanks for taking the time to help improve this project!
+  - type: checkboxes
+    attributes:
+      label: Is there an existing issue for this?
+      description: Please search to see if an issue already exists for the bug you encountered.
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part?
+      options:
+        - Loading or checking a plan
+        - The rate or period at a time
+        - Price forecast
+        - Bill periods
+        - Costs over time (ledger)
+        - Demand charges
+        - Gas
+        - Water
+        - Other / Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: current-behavior
+    attributes:
+      label: Current Behaviour
+      description: What the engine gives, e.g. the rate or bill amount, and for which moment or days.
+      placeholder: Tell us what you see!
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps To Reproduce
+      description: The plan, the moment or usage, and what you called (or what the integration showed).
+      placeholder: |
+        1. Plan ...
+        2. At 2026-12-19 17:00 (Sydney) with 30 kWh used this bill ...
+        3. The rate is ...
+    validations:
+      required: false
+  - type: textarea
+    id: expected-behaviour
+    attributes:
+      label: Expected Behaviour
+      description: What it should be, e.g. the figure on your retailer's bill or price list.
+      placeholder: Tell us what you should see!
+    validations:
+      required: true
+  - type: input
+    id: engine-version
+    attributes:
+      label: Utility Tariff Engine Version
+      description: On PyPI it's `utility-tariff-engine`; in Home Assistant, the version the integration's manifest pins (its release notes say).
+    validations:
+      required: true
+  - type: input
+    id: used-by
+    attributes:
+      label: Used by
+      description: Utility Tariff Assistant or Utility Bill Assistant (and its version), or your own code.
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Plan
+      description: The plan's library page or file name, or the plan's JSON (nothing personal is in a plan).
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log Output
+      description: A traceback or log lines, if there are any. This will be automatically formatted into code, so no need for backticks.
+      render: shell
+    validations:
+      required: false

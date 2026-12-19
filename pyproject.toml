@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "utility-tariff-engine"
+dynamic = ["version"]
+description = "Australian electricity, gas and water tariffs priced from usage: the engine behind Utility Tariff Assistant and Utility Bill Assistant."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Roving Ronin" }]
+requires-python = ">=3.13"
+# holidays: public holidays for time-of-use plans. Below 0.110, which needs python-dateutil 4, while every Home
+# Assistant release pins botocore, which needs python-dateutil below 3. Lift it when Home Assistant allows 4.
+dependencies = ["holidays>=0.60,<0.110"]
+keywords = ["tariff", "electricity", "gas", "water", "energy", "home-assistant", "australia"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Roving-Ronin/Utility-Tariff-Engine"
+Issues = "https://github.com/Roving-Ronin/Utility-Tariff-Engine/issues"
+Changelog = "https://github.com/Roving-Ronin/Utility-Tariff-Engine/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/utility_tariff_engine/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]

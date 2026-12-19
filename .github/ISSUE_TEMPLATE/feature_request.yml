@@ -1,0 +1,61 @@
+name: Feature request
+description: Something the pricing engine should handle (a kind of tariff, charge or bill)
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to help improve this project!
+
+        **Need a tariff plan added?** Plans live in Utility Tariff Assistant's library: use its [plan submission form](https://github.com/Roving-Ronin/Utility-Tariff-Assistant/issues/new?template=plan_submission.yml).
+  - type: checkboxes
+    attributes:
+      label: Is there an existing issue for this?
+      description: Please search to see if an issue already exists for the feature you are requesting.
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part?
+      options:
+        - The plan format
+        - Rates and periods
+        - Price forecast
+        - Bill periods
+        - Costs over time (ledger)
+        - Demand charges
+        - Gas
+        - Water
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: current-behavior
+    attributes:
+      label: Current Behaviour
+      description: What the engine does now, or can't express.
+      placeholder: Tell us what you see!
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behaviour
+    attributes:
+      label: Desired Behaviour
+      description: What it should do. A retailer's price list or plan page showing the tariff helps a lot.
+      placeholder: Tell us what you would like to see!
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Possible Solutions
+      description: If you have an idea how the plan format or the maths could handle it, please let us know.
+    validations:
+      required: false
+  - type: textarea
+    attributes:
+      label: Context / Reason
+      description: Which plans or retailers have it, and how many people it affects.
+    validations:
+      required: true

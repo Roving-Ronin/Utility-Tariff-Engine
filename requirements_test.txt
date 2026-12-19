@@ -1,0 +1,3 @@
+holidays>=0.109,<0.110  # 0.110 needs python-dateutil 4; Home Assistant (botocore) needs <3
+jsonschema==4.25.1
+pytest==8.4.2

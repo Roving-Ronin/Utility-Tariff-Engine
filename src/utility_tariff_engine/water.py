@@ -203,3 +203,49 @@ def days_in(first: date, last: date) -> int:
 
 def day_before(day: date) -> date:
     return day - timedelta(days=1)
+
+
+#: What a home's Water bill total includes, by fixed charge kind: usage only, + water access, + sewerage (the
+#: default), or every charge on the water notice
+BILL_INCLUDES = {
+    "usage": (),
+    "access": ("water",),
+    "sewerage": ("water", "sewerage"),
+    "all": ("water", "sewerage", "drainage", "other"),
+}
+DEFAULT_BILL_INCLUDES = "sewerage"
+
+
+def home_settings(
+    plan: Mapping[str, Any],
+    meter_mm: Any = None,
+    sewered: bool | None = True,
+    skip: Iterable[str] = (),
+    figures: Mapping[str, Any] | None = None,
+    fixed_billing: str | None = None,
+) -> dict[str, Any]:
+    """A home's water settings for a plan, kept to what it prices: a meter size it has (else its default), sewer,
+    optional charges skipped and property-value figures it has, how fixed charges are billed."""
+    sizes = meter_sizes(plan)
+    try:
+        meter = int(meter_mm) if meter_mm not in (None, "") else None
+    except (TypeError, ValueError):
+        meter = None
+    if sizes and meter not in sizes:
+        meter = (plan.get("meter_sizes") or {}).get("default", DEFAULT_METER_MM)
+        meter = meter if meter in sizes else sizes[0]
+    ids = {c["id"] for c in plan.get("charges") or ()}
+    kept = {k: float(v) for k, v in (figures or {}).items() if k in ids and isinstance(v, (int, float)) and v >= 0}
+    return {
+        "meter_mm": meter if sizes else None,
+        "sewered": sewered is not False,
+        "skip": [c for c in skip or () if c in ids],
+        "figures": kept,
+        "fixed_billing": fixed_billing if fixed_billing in FIXED_BILLING else "daily",
+    }
+
+
+def on_water_bill(plan: Mapping[str, Any], settings: Mapping[str, Any]) -> list[Fixed]:
+    """The home's fixed charges on the water notice (charges on a rates notice aren't the water bill's)."""
+    return [f for f in fixed_charges(plan, settings["meter_mm"], settings["sewered"], settings["figures"],
+                                     settings["skip"]) if f.billed_on == "water_bill"]

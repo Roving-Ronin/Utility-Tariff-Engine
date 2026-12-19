@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 # Until a bill's figures are entered and with no published figure for the network: typical Australian values
 TYPICAL_HEATING_VALUE = 38.5  # MJ/m³ (natural gas is ~37-39.5; his Jemena Country bill: 38.66)
@@ -180,3 +180,15 @@ def scale_to_reads(daily: Mapping[date, float], first: date, last: date, billed:
         for d in days:
             out[d] = billed / len(days)
     return out
+
+
+def blocks_on(resolver):  # noqa: ANN001, ANN201  (a Resolver; returns a function of a day, as `bill_parts` takes)
+    """The blocks a gas plan charges on a day: its usage period then (seasons tell them apart)."""
+    def on(day: date) -> DayBlocks:
+        noon = datetime(day.year, day.month, day.day, 12, tzinfo=resolver.tz)
+        result = resolver.rate_at("import", noon)
+        period = result.period
+        if period.tiers:
+            return period.id, blocks_from_tiers(period.tiers), period.tier_reset or "day"
+        return period.id, [Block(None, result.rate)], "bill"
+    return on

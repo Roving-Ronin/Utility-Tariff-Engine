@@ -131,10 +131,31 @@ def test_gas_a_bill_without_a_meter_sets_the_unit_and_last_reading():
     assert counter.last_reading == 278.0 and counter.read_date == date(2026, 10, 31)
     mj = sum(counter.mj_by_day(date(2026, 9, 1), date(2026, 10, 31)).values())
     assert mj == pytest.approx(6680.54, abs=0.01)  # his CovaU bill: 178 m³ x 0.9708 x 38.66
-    with pytest.raises(ValueError, match="above 0"):
-        counter.enter_bill(date(2026, 9, 1), date(2026, 10, 31), 0, 1.0, TODAY)
+    with pytest.raises(ValueError, match="heat value must be 30-45"):
+        counter.enter_bill(date(2026, 9, 1), date(2026, 10, 31), 386.6, 1.0, TODAY)  # 38.66 mistyped
+    with pytest.raises(ValueError, match="correction factor must be 0.8-1.2"):
+        counter.enter_bill(date(2026, 9, 1), date(2026, 10, 31), 38.66, 9.708, TODAY)
     with pytest.raises(ValueError, match="below the start read"):
         counter.enter_bill(date(2026, 9, 1), date(2026, 10, 31), 38.0, 1.0, TODAY, 10.0, 5.0)
+
+
+def test_gas_backfill_fills_days_but_keeps_billed_days_and_lifetime(gas_plan):
+    counter = GasCounter(cycle=reads_cycle(date(2026, 11, 1), date(2026, 12, 1)))
+    counter.count(100.0, "m³", date(2026, 12, 18), TODAY)
+    counter.count(101.0, "m³", date(2026, 12, 18), TODAY)
+    counter.enter_bill(date(2026, 11, 1), date(2026, 11, 10), 38.66, 0.97, TODAY, start_read=50.0, end_read=60.0)
+    counter.close_finished(gas_plan, TODAY)
+    assert "2026-11-01" in counter.closed
+    lifetime = dict(counter.lifetime)
+    stats = {date(2026, 11, 1) + timedelta(days=n): 2.0 for n in range(49)}
+    filled = counter.backfill(stats, date(2026, 11, 1), TODAY, "m³")
+    assert filled == 39  # November 11 on: the bill's 10 days keep its reads
+    assert sum(counter.days[d] for d in gas.days_between(date(2026, 11, 1), date(2026, 11, 10))) == pytest.approx(10.0)
+    assert counter.days[date(2026, 12, 18)] == 2.0  # the statistics, in place of the live count
+    assert counter.lifetime == lifetime  # counted live, never jumps
+    assert "2026-11-01" not in counter.closed  # priced again from the new days
+    # Another unit than the days are counted in: refused
+    assert counter.backfill({TODAY: 5.0}, TODAY, TODAY, "MJ") == 0
 
 
 def test_gas_bills_kept_are_the_latest_six():
@@ -264,6 +285,19 @@ def test_water_totals_close_finished_bills_and_quarterly_fixed(water_plan):
     by_day = counter.fixed_by_day(plan, TODAY)
     assert by_day[date(2026, 10, 1)]["water"] == pytest.approx(221.0 / 4)
     assert set(by_day) == {date(2026, 7, 1), date(2026, 10, 1)}
+
+
+def test_water_backfill_fills_days_in_kl_and_moves_since_back(water_plan):
+    counter = WaterCounter(since=TODAY, cycle=reads_cycle(date(2026, 11, 1), date(2026, 12, 1)))
+    counter.enter_bill(date(2026, 11, 1), date(2026, 11, 10), 5.0, TODAY)
+    lifetime = counter.lifetime_kl
+    stats = {date(2026, 11, 1) + timedelta(days=n): 300.0 for n in range(49)}  # litres
+    assert counter.backfill(stats, date(2026, 11, 1), TODAY, "L") == 39
+    assert counter.kl_between(date(2026, 11, 1), date(2026, 11, 10)) == pytest.approx(5.0)  # the bill's
+    assert counter.days[date(2026, 12, 1)] == pytest.approx(0.3)
+    assert counter.since == date(2026, 11, 1)
+    assert counter.lifetime_kl == lifetime
+    assert counter.backfill({TODAY: 1.0}, TODAY, TODAY, "furlongs") == 0
 
 
 def test_water_storage_round_trip_and_meter_change():

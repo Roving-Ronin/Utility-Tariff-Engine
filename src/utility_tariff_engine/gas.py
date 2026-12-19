@@ -24,6 +24,10 @@ from datetime import date, datetime, timedelta
 # Until a bill's figures are entered and with no published figure for the network: typical Australian values
 TYPICAL_HEATING_VALUE = 38.5  # MJ/m³ (natural gas is ~37-39.5; his Jemena Country bill: 38.66)
 TYPICAL_CORRECTION = 1.0  # pressure and temperature (his bill, Goulburn: 0.9708; higher towns read lower)
+#: What a bill's figures may be: wide enough for any Australian bill (about 37-42 MJ/m³ and 0.9-1.05), narrow enough
+#: to refuse a typo (386.6 for 38.66). Both integrations check a bill's figures against these.
+HEATING_VALUE_RANGE = (30.0, 45.0)
+CORRECTION_RANGE = (0.8, 1.2)
 
 # What a gas meter sensor can report: volume (converted with the heat value) or energy (MJ already, or another unit)
 VOLUME_TO_M3 = {"m³": 1.0, "L": 0.001, "ft³": 0.0283168466, "CCF": 2.83168466, "MCF": 28.3168466}

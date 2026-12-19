@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.3.0b1 (2026-12-19)
+
+### TL;DR
+
+Gas and water meters can be filled in from Home Assistant's recorder, and a gas bill's heating value and correction
+factor are checked against one set of limits for both integrations. Nothing changes in how plans are priced.
+
+### Added
+
+- `GasCounter.backfill` / `WaterCounter.backfill`: days from the recorder's statistics of the meter sensor, in place of
+  what they held. Days an entered bill covers keep the bill's figures, finished bill periods over them are priced
+  again, and the lifetime figures aren't touched (they count live). Water's first day moves back to them.
+- `gas.HEATING_VALUE_RANGE` (30-45 MJ/m³) and `gas.CORRECTION_RANGE` (0.8-1.2): what a bill's figures may be.
+
+### Changed
+
+- `GasCounter.enter_bill` refuses a heating value or correction factor outside those ranges (it took anything above 0).
+
 ## v0.2.0b1 (2026-12-19)
 
 ### TL;DR

@@ -267,8 +267,12 @@ class GasCounter:
         meter, are scaled to what the meter read; spread evenly without a meter). Returns the bill as stored. The
         integration starts the next bill period the day after it ends."""
         check_bill(start, end, today)
-        if heating_value <= 0 or correction <= 0:
-            raise ValueError("heat value and correction factor must be above 0")
+        low, high = gas.HEATING_VALUE_RANGE
+        if not low <= heating_value <= high:
+            raise ValueError(f"the heat value must be {low:g}-{high:g} MJ/m³")
+        low, high = gas.CORRECTION_RANGE
+        if not low <= correction <= high:
+            raise ValueError(f"the correction factor must be {low:g}-{high:g}")
         if start_read is not None and end_read is not None and end_read < start_read:
             raise ValueError("the end read is below the start read")
         bill: dict[str, Any] = {"start": start.isoformat(), "end": end.isoformat(), "heating_value": heating_value,
@@ -360,6 +364,21 @@ class GasCounter:
         """Days from `first` on, from the recorder's statistics (a backfill), in the meter's unit."""
         self.days = {**{d: v for d, v in self.days.items() if d < first}, **days}
         self.unit = unit or self.unit
+
+    def backfill(self, days: Mapping[date, float], first: date, today: date, unit: str) -> int:
+        """Days from `first` on, from the recorder's statistics of the meter sensor (in `unit`), in place of what they
+        held. Days an entered bill with reads covers keep the bill's figures (its reads are definitive), and finished
+        bill periods over the days are priced again. The lifetime figures aren't touched: they count live (a
+        total_increasing sensor), so a backfill never shows weeks of usage in one hour. A unit other than the one the
+        days are already counted in is refused (they'd mix). Returns the days filled."""
+        if self.unit and unit != self.unit:
+            return 0
+        oldest = max(first, today - timedelta(days=HISTORY_DAYS))
+        filled = {d: max(v, 0.0) for d, v in days.items() if oldest <= d <= today and not self._billed(d, d)}
+        self.days = {d: v for d, v in self.days.items() if d < oldest or self._billed(d, d)} | filled
+        self.unit = unit
+        self._reopen(oldest, today, today)
+        return len(filled)
 
     # ----- storage -----
 
@@ -627,6 +646,23 @@ class WaterCounter:
                                                   "meter": reading, "drift": round(self.meter_offset - before, 3)}
                              ][-KEEP_CALIBRATIONS:]
         return {"date": day.isoformat(), "reading": reading, "offset": round(self.meter_offset, 3)}
+
+    def backfill(self, days: Mapping[date, float], first: date, today: date, unit: str) -> int:
+        """Days from `first` on, from the recorder's statistics of the meter sensor (in `unit`, a unit of
+        VOLUME_TO_KL), in place of what they held. Days an entered bill covers keep the bill's kL, finished bill
+        periods over the days are priced again, and the first day counted (`since`: fixed charges count from it) moves
+        back to them. The lifetime kL isn't touched (it counts live: a total_increasing sensor). Returns the days
+        filled."""
+        factor = VOLUME_TO_KL.get(unit)
+        if factor is None:
+            return 0
+        oldest = max(first, today - timedelta(days=WATER_KEEP_DAYS))
+        filled = {d: max(v, 0.0) * factor for d, v in days.items() if oldest <= d <= today and not self._billed(d)}
+        self.days = {d: v for d, v in self.days.items() if d < oldest or self._billed(d)} | filled
+        if filled:
+            self.since = min(self.since, min(filled))
+        self.closed = {k: v for k, v in self.closed.items() if v["end"] < oldest.isoformat()}
+        return len(filled)
 
     # ----- storage -----
 

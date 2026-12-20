@@ -11,9 +11,9 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Roving Ronin" }]
 requires-python = ">=3.13"
-# holidays: public holidays for time-of-use plans. Below 0.110, which needs python-dateutil 4, while every Home
-# Assistant release pins botocore, which needs python-dateutil below 3. Lift it when Home Assistant allows 4.
-dependencies = ["holidays>=0.60,<0.110"]
+# holidays: public holidays for time-of-use plans. No upper limit: Home Assistant itself installs holidays (0.107 in
+# 2026.11, 0.111 in 2026.12.3), so the one it has is used; a cap below it would make pip install another beside it.
+dependencies = ["holidays>=0.60"]
 keywords = ["tariff", "electricity", "gas", "water", "energy", "home-assistant", "australia"]
 classifiers = [
     "Development Status :: 4 - Beta",

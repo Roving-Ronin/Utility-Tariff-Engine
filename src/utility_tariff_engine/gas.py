@@ -157,15 +157,37 @@ def bill_parts(daily_mj: Mapping[date, float], first: date, last: date,
     return parts
 
 
-def marginal_rate(part: Part) -> float:
-    """The price of the next MJ in a stretch so far: the block its MJ have reached, limits x its days."""
+@dataclass(frozen=True)
+class Step:
+    """The block (step) a stretch so far has reached: its number from 1, its rate, what's counted towards the limits
+    (MJ, or kL for water; a yearly step's includes what the year used before), where this step ends so far (its limit x
+    the stretch's days; None for the last) and what's left before the next (None for the last)."""
+
+    number: int
+    rate: float
+    used: float
+    ends_at: float | None
+    left: float | None
+    of: int  # how many steps the stretch has
+
+
+def step_reached(part: Part) -> Step:
+    """The step the stretch so far has reached, limits x its days: the one the next MJ (or kL) is priced in."""
     times = scale(part.reset, part.days)
     used = part.mj + (max(part.already, 0.0) if part.reset == "year" else 0.0)
+    count = len(part.blocks)
     for i, block in enumerate(part.blocks):
         # Limits are where each block ends, counted from the start (as the tiers' up_to_mj)
-        if block.up_to is None or i == len(part.blocks) - 1 or used < block.up_to * times:
-            return block.rate
-    return part.blocks[-1].rate if part.blocks else 0.0
+        if block.up_to is None or i == count - 1 or used < block.up_to * times:
+            last = block.up_to is None or i == count - 1
+            ends = None if last else block.up_to * times
+            return Step(i + 1, block.rate, used, ends, None if ends is None else max(ends - used, 0.0), count)
+    return Step(0, 0.0, used, None, None, 0)
+
+
+def marginal_rate(part: Part) -> float:
+    """The price of the next MJ in a stretch so far: the block its MJ have reached, limits x its days."""
+    return step_reached(part).rate
 
 
 def scale_to_reads(daily: Mapping[date, float], first: date, last: date, billed: float) -> dict[date, float]:

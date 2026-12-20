@@ -54,8 +54,8 @@ the schema in the wheel), Security (zizmor, actionlint, CodeQL for actions and p
 | `loads.py` | Controlled loads → the household's two controlled-load meters |
 | `billing.py` | `BillingCycle`: when bill periods start |
 | `plan_types.py` | Plan types (Single rate, Time of use, Demand, Controlled load) and `types_match` |
-| `gas.py` | Gas: m³ → MJ, blocks priced over a bill (water's steps too), `scale_to_reads` |
-| `water.py` | Water: fixed charges by meter size and sewer, usage split into water and sewerage; `home_settings`, `on_water_bill`, `BILL_INCLUDES` |
+| `gas.py` | Gas: m³ → MJ, blocks priced over a bill (water's steps too), `step_reached` (the step a bill has reached; `marginal_rate` is its rate), `scale_to_reads` |
+| `water.py` | Water: fixed charges by meter size and sewer, usage split into water and sewerage; `usage_blocks` / `usage_step` (the steps for a meter size, the step reached); `home_settings`, `on_water_bill`, `BILL_INCLUDES` |
 | `compare.py` | `PlanMeter`: one plan's meters (a `Ledger` per stream, a `DemandMeter` per charge) fed interval kWh, and `bill(today, "total" / "last_bill")` as a retailer adds it up; `demand_charges`, `plan_loads`. UTA's bill-estimate arithmetic, relicensed MIT (2026-12-20), for Utility Bill Assistant's plan comparison |
 | `counters.py` | `GasCounter` / `WaterCounter`: a meter counted per local day (a sensor's readings, readings by hand, bills entered; a bill's reads are definitive), finished bills, totals and prices on a plan (`GasPricing`, `WaterPricing`). Hold state only: the integration stores them (`to_dict` / `load`), sets `cycle` and passes `today` |
 

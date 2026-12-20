@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
 
-from .gas import Block, Part, marginal_rate, price_part
+from .gas import Block, Part, Step, marginal_rate, price_part, step_reached
 
 KINDS = ("water", "sewerage", "drainage", "other")
 BILLED_ON = ("water_bill", "rates_notice")
@@ -101,6 +101,19 @@ def _blocks(stream: Mapping[str, Any], tiers: list[Mapping[str, Any]] | None = N
     return [Block(None, period["rate"])], period.get("tier_reset", "day")
 
 
+def usage_blocks(plan: Mapping[str, Any], meter_mm: int | None = None) -> tuple[list[Block], str]:
+    """The water usage steps for a meter size (its own when the price list gives them per size) and how often they
+    reset (day, quarter or year). One block: a single rate."""
+    return _blocks(plan["import"], _size(plan, meter_mm).get("tiers"))
+
+
+def usage_step(plan: Mapping[str, Any], kl: float, days: float, meter_mm: int | None = None,
+               already: float = 0.0) -> Step:
+    """The water step the stretch so far has reached (the one the next kL's water price is in): `usage_rate`'s step."""
+    blocks, reset = usage_blocks(plan, meter_mm)
+    return step_reached(Part(kl, days, blocks, reset, already=already))
+
+
 @dataclass(frozen=True)
 class Usage:
     """A stretch's usage cost, split into water and sewerage (the sewerage share of a combined price included)."""
@@ -151,8 +164,7 @@ def usage_rate(
 ) -> Usage:
     """The price of the next kL after `kl` over `days` (the step reached), split as `usage_cost`: the water price, and
     for a home on sewer the combined price's extra or the sewerage usage charge on that kL's discharge."""
-    size = _size(plan, meter_mm)
-    blocks, reset = _blocks(plan["import"], size.get("tiers"))
+    blocks, reset = usage_blocks(plan, meter_mm)
     water = marginal_rate(Part(kl, days, blocks, reset, already=already))
     sewerage = 0.0
     if sewered and plan.get("sewered_import"):

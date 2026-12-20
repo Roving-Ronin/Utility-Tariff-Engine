@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.5.0 (2026-12-20)
+
+### TL;DR
+
+The step (block) a bill has reached, not just its price: `gas.step_reached` and `water.usage_step`, for the Current
+Step sensors in Utility Tariff Assistant. Prices don't change.
+
+### Added
+
+- `gas.Step` and `gas.step_reached(part)`: the step a stretch so far has reached (its number from 1, rate, what's
+  counted towards the limits, where it ends so far and what's left, how many steps there are). `marginal_rate` is now
+  its rate, so the price and the step can't disagree.
+- `water.usage_blocks(plan, meter_mm)`: the water usage steps for a meter size and how often they reset, and
+  `water.usage_step(plan, kl, days, meter_mm, already)`: the water step reached (`usage_rate`'s).
+
 ## v0.4.1 (2026-12-20)
 
 ### TL;DR

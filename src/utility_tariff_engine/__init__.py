@@ -8,7 +8,7 @@ same in each.
 
 from importlib.resources import files
 
-from . import counters, gas, water
+from . import compare, counters, gas, water
 from .billing import BillingCycle
 from .demand import DemandMeter
 from .loads import SLOTS as LOAD_SLOTS, default_slots, load_slots
@@ -25,6 +25,7 @@ SCHEMA_PATH = files(__package__) / "schema" / "tariff-plan.schema.json"
 __all__ = [
     "SCHEMA_PATH",
     "__version__",
+    "compare",
     "counters",
     "gas",
     "water",

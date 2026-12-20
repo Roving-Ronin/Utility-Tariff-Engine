@@ -158,6 +158,19 @@ def test_gas_backfill_fills_days_but_keeps_billed_days_and_lifetime(gas_plan):
     assert counter.backfill({TODAY: 5.0}, TODAY, TODAY, "MJ") == 0
 
 
+def test_a_gas_bill_s_mj_stands_in_for_reads_it_doesn_t_print(gas_plan):
+    counter = GasCounter(cycle=reads_cycle(date(2026, 11, 1), date(2026, 12, 1)))
+    # 3,866 MJ at 38.66 MJ/m³ and 0.97: 103.1 m³ over the bill's 30 days, no meter, no reads
+    bill = counter.enter_bill(date(2026, 11, 1), date(2026, 11, 30), 38.66, 0.97, TODAY, billed_mj=3866.0)
+    assert bill["billed"] == pytest.approx(3866.0 / (38.66 * 0.97))
+    used = sum(counter.days[d] for d in gas.days_between(date(2026, 11, 1), date(2026, 11, 30)))
+    assert used == pytest.approx(3866.0 / (38.66 * 0.97))
+    assert sum(counter.mj_by_day(date(2026, 11, 1), date(2026, 11, 30)).values()) == pytest.approx(3866.0)
+    assert counter.last_reading is None  # no meter reading taken from it
+    # Its days are the bill's: a later backfill leaves them alone
+    assert counter.backfill({date(2026, 11, 5): 99.0}, date(2026, 11, 1), TODAY, "m³") == 0
+
+
 def test_gas_bills_kept_are_the_latest_six():
     counter = GasCounter()
     for month in range(1, 9):

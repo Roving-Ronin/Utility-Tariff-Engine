@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.4.0b1 (2026-12-20)
+
+### TL;DR
+
+Plans can be priced side by side on the same usage (`compare.PlanMeter`), for Utility Bill Assistant's plan
+comparison, and a gas bill can give the MJ it prints instead of meter reads.
+
+### Added
+
+- `compare.PlanMeter`: one plan's meters (grid import, export, each metered controlled load, each demand charge) fed
+  interval kWh by stream; `bill(today, "total" | "last_bill")` adds up supply for the days, usage, controlled loads
+  (energy and their own daily fee), demand, less feed-in, with `complete` when every meter counted from the bill's first
+  day; `to_dict` / `restore`. `compare.demand_charges` and `compare.plan_loads`. Utility Tariff Assistant's
+  bill-estimate arithmetic, relicensed MIT by its author.
+- `GasCounter.enter_bill(..., billed_mj=)`: a bill's MJ in place of reads it doesn't print (m³ = MJ / (heat value x
+  correction)); its days are the bill's, like a bill with reads, and no meter reading is taken from it.
+
 ## v0.3.0b1 (2026-12-19)
 
 ### TL;DR

@@ -244,8 +244,10 @@ class GasCounter:
     # ----- bills entered and readings by hand -----
 
     def _billed(self, first: date, last: date) -> list[dict[str, Any]]:
-        """Entered bills with meter reads over these days: their days are the bill's, never a hand reading's."""
-        return [b for b in self.bills if "end_read" in b and b["start"] <= last.isoformat() and b["end"] >= first.isoformat()]
+        """Entered bills with meter reads (or the MJ they print) over these days: their days are the bill's, never a hand
+        reading's."""
+        return [b for b in self.bills if ("end_read" in b or "billed_mj" in b)
+                and b["start"] <= last.isoformat() and b["end"] >= first.isoformat()]
 
     def _spread(self, first: date, last: date, m3: float, today: date, replace: bool = False) -> None:
         """m³ evenly over these days, added (or in place of what they held, `replace`); days a bill with reads covers
@@ -262,10 +264,12 @@ class GasCounter:
 
     def enter_bill(self, start: date, end: date, heating_value: float, correction: float, today: date,
                    start_read: float | None = None, end_read: float | None = None, metered: bool = False,
-                   ) -> dict[str, Any]:
+                   billed_mj: float | None = None) -> dict[str, Any]:
         """A bill's figures: its days take its heat value and correction factor (and, with both reads on a volume
-        meter, are scaled to what the meter read; spread evenly without a meter). Returns the bill as stored. The
-        integration starts the next bill period the day after it ends."""
+        meter, are scaled to what the meter read; spread evenly without a meter). `billed_mj`, the MJ a bill prints,
+        stands in for reads it doesn't print (m³ = MJ / (heat value x correction)): the days are scaled to it, but no
+        meter reading is taken from it. Returns the bill as stored. The integration starts the next bill period the
+        day after it ends."""
         check_bill(start, end, today)
         low, high = gas.HEATING_VALUE_RANGE
         if not low <= heating_value <= high:
@@ -294,6 +298,16 @@ class GasCounter:
                     self.bills = [*self.bills, bill]  # its days are left alone while re-spreading
                     self._spread(end + timedelta(days=1), self.read_date, self.last_reading - end_read, today, replace=True)
                     self.bills.remove(bill)
+        elif billed_mj is not None and billed_mj >= 0 and (gas.is_volume(self.unit) or not metered):
+            # No reads, the MJ printed: the m³ it stands for, on the days (never a meter reading)
+            if not self.unit:
+                self.unit = "m³"
+            billed = billed_mj / (heating_value * correction)
+            bill |= {"billed_mj": billed_mj, "billed": billed}
+            before = self._range_usage(start, end)
+            self.days = gas.scale_to_reads(self.days, start, end, billed / gas.VOLUME_TO_M3[self.unit])
+            if not metered:
+                self._add_lifetime(before, self._range_usage(start, end))
         self.bills = sorted([b for b in self.bills if b["start"] != bill["start"]] + [bill],
                             key=lambda b: b["start"])[-KEEP_GAS_BILLS:]
         self.closed.pop(start.isoformat(), None)  # repriced from the bill's own figures when next closed

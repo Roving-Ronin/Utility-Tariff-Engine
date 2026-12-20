@@ -116,3 +116,37 @@ def test_yearly_steps_count_what_the_year_used():
     # Per-day steps ignore it: Icon Water, 0.548 kL a day on average over the bill
     icon = [Block(0.548, 2.94), Block(None, 5.91)]
     assert gas.price_part(Part(60, 91, icon, "day", already=999)).by_block[0][0] == pytest.approx(0.548 * 91)
+
+
+def test_the_step_reached():
+    """The step a bill has reached: the one the next MJ is priced in, where it ends so far and what's left."""
+    winter = [Block(50, 0.0847), Block(None, 0.0517)]
+    step = gas.step_reached(Part(100, 3, winter))  # 150 MJ in step 1 over 3 days
+    assert (step.number, step.rate, step.used, step.ends_at, step.left, step.of) == (1, 0.0847, 100, 150, 50, 2)
+    step = gas.step_reached(Part(200, 3, winter))
+    assert (step.number, step.rate, step.ends_at, step.left) == (2, 0.0517, None, None)
+    # Yearly steps count what the year used before (Perth)
+    perth = [Block(150, 2.108), Block(500, 2.809), Block(None, 5.256)]
+    step = gas.step_reached(Part(40, 60, perth, "year", already=120))
+    assert (step.number, step.used, step.ends_at, step.left, step.of) == (2, 160, 500, 340, 3)
+    # One block: step 1 of 1, never ending
+    assert gas.step_reached(Part(10, 1, [Block(None, 0.03)])) == gas.Step(1, 0.03, 10, None, None, 1)
+    # The price is the step's
+    assert gas.marginal_rate(Part(200, 3, winter)) == gas.step_reached(Part(200, 3, winter)).rate
+
+
+def test_water_usage_step_by_meter_size():
+    """Goulburn: 0.8 kL a day on 20 mm, 1.3 on 25 mm; the step follows the meter size's own steps."""
+    from utility_tariff_engine import water
+    plan = {"import": {"periods": [{"id": "usage", "tiers": [{"up_to_kl": 0.8, "rate": 3.61}, {"rate": 4.89}],
+                                    "tier_reset": "day"}]},
+            "meter_sizes": {"default": 20, "sizes": [
+                {"mm": 20, "tiers": [{"up_to_kl": 0.8, "rate": 3.61}, {"rate": 4.89}]},
+                {"mm": 25, "tiers": [{"up_to_kl": 1.3, "rate": 3.61}, {"rate": 4.89}]}]}}
+    blocks, reset = water.usage_blocks(plan, 25)
+    assert blocks[0].up_to == 1.3 and reset == "day"
+    assert water.usage_step(plan, 3.0, 3, 20).number == 2  # past 2.4 kL
+    step = water.usage_step(plan, 3.0, 3, 25)  # under 3.9 kL
+    assert (step.number, step.ends_at, step.left) == (1, pytest.approx(3.9), pytest.approx(0.9))
+    single = {"import": {"periods": [{"id": "usage", "rate": 3.41}]}}
+    assert len(water.usage_blocks(single)[0]) == 1 and water.usage_step(single, 5, 3).of == 1

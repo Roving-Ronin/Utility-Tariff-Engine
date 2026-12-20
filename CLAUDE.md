@@ -73,8 +73,10 @@ the schema in the wheel), Security (zizmor, actionlint, CodeQL for actions and p
 - `Resolver(...)` and holiday calendars read from disk (ZoneInfo, holidays): the integrations build them off the
   event loop. Don't add file reads elsewhere without saying so in the docstring.
 - Ledgers are keyed by period `id`; never change how ids are derived.
-- `holidays` is capped below 0.110 (pyproject, test requirements, Dependabot): it needs python-dateutil 4, and Home
-  Assistant pins botocore, which needs <3. Lift the caps when HA allows python-dateutil 4.
+- `holidays` has **no upper limit** in `pyproject.toml` (2026-12-20: Home Assistant 2026.12.3 ships 0.111, 2026.11 had
+  0.107; an integration's requirement is met by the one Home Assistant has, and a cap below it made hassfest fail and
+  pip install a second copy). The test requirements keep `<0.110` while CI's tests need a Home Assistant whose botocore
+  wants python-dateutil below 3 (0.110+ needs 4); Dependabot ignores it there.
 - Time-dependent tests use `Australia/Sydney`.
 
 ## Releases and changelog

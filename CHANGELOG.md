@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.1 (2026-12-20)
+
+### TL;DR
+
+`holidays` is no longer capped below 0.110: Home Assistant 2026.12.3 ships 0.111, and the cap would have had pip install
+an older copy beside it (hassfest refuses an integration requiring it). Nothing else changes.
+
+### Fixed
+
+- The `holidays` requirement is `>=0.60`, with no upper limit: an integration uses the copy Home Assistant has.
+
 ## v0.4.0b1 (2026-12-20)
 
 ### TL;DR

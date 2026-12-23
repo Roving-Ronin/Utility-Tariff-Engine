@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.6.0 (2026-12-23)
+
+### TL;DR
+
+A fifth plan type, **EV Plan**: plans whose name says they're sold for electric vehicles (Energy Made Easy has no field
+for it), and the types are now in title case: Single Rate, Time of Use, Demand, Controlled Load, EV Plan. Prices don't
+change.
+
+### Added
+
+- `plan_types.EV_PLAN` and `is_ev_plan(name)`: "EV" as its own capitals ("The EV Plan", "EVMax", "EASYEV", "EV Flex
+  Charge") or "electric vehicle" in the plan's name; not "EV" inside a longer capitalised word. `plan_types` lists it
+  last.
+- `types_match` filters on EV Plan only when it's ticked: unticked, EV Plans and others both list (unlike Demand and
+  Controlled Load, which match exactly as ticked).
+
+### Changed
+
+- The plan type names are title case (maintainer 2026-12-23): `"Single Rate"`, `"Time of Use"`, `"Controlled Load"`
+  (were `"Single rate"`, `"Time of use"`, `"Controlled load"`). They're values in the plan library's index, so an
+  integration must use the same version to read it.
+
 ## v0.5.0 (2026-12-20)
 
 ### TL;DR

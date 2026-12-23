@@ -53,7 +53,7 @@ the schema in the wheel), Security (zizmor, actionlint, CodeQL for actions and p
 | `meter.py` | `Ledger`: per-period kWh and cost, day/month/cycle buckets, boundary and tier split |
 | `loads.py` | Controlled loads → the household's two controlled-load meters |
 | `billing.py` | `BillingCycle`: when bill periods start |
-| `plan_types.py` | Plan types (Single rate, Time of use, Demand, Controlled load) and `types_match` |
+| `plan_types.py` | Plan types (Single Rate, Time of Use, Demand, Controlled Load, EV Plan: by the plan's name, maintainer 2026-12-23) and `types_match` (EV Plan filters only when ticked) |
 | `gas.py` | Gas: m³ → MJ, blocks priced over a bill (water's steps too), `step_reached` (the step a bill has reached; `marginal_rate` is its rate), `scale_to_reads` |
 | `water.py` | Water: fixed charges by meter size and sewer, usage split into water and sewerage; `usage_blocks` / `usage_step` (the steps for a meter size, the step reached); `home_settings`, `on_water_bill`, `BILL_INCLUDES` |
 | `compare.py` | `PlanMeter`: one plan's meters (a `Ledger` per stream, a `DemandMeter` per charge) fed interval kWh, and `bill(today, "total" / "last_bill")` as a retailer adds it up; `demand_charges`, `plan_loads`. UTA's bill-estimate arithmetic, relicensed MIT (2026-12-20), for Utility Bill Assistant's plan comparison |
@@ -73,6 +73,15 @@ the schema in the wheel), Security (zizmor, actionlint, CodeQL for actions and p
 - `Resolver(...)` and holiday calendars read from disk (ZoneInfo, holidays): the integrations build them off the
   event loop. Don't add file reads elsewhere without saying so in the docstring.
 - Ledgers are keyed by period `id`; never change how ids are derived.
+- **Plan types** (`plan_types.py`, v0.6.0; maintainer 2026-12-23): Single Rate, Time of Use, Demand, Controlled Load,
+  EV Plan, in title case. They're values in UTA's plan library index, which released integrations read: renaming one
+  is a breaking change for the integrations (release it with their pins, UTA and UBA together). **EV Plan is found by
+  the plan's name only** (`is_ev_plan`): Energy Made Easy has no field for it (checked 2026-12-23: no eligibility type,
+  pricing model or controlled-load type names electric vehicles). "EV" as its own capitals, not inside a longer
+  capitalised word (`(?<![A-Z])EV|EV(?![A-Z])`: "The EV Plan", "EVMax", "EASYEV", "EV Flex Charge", "EV Add On"; not
+  "LEVEL"), or "electric vehicle" in any case; the `plan` field only (notes and descriptions caught non-EV plans).
+  `types_match` filters on it only when ticked (unticked = EV Plans list with the rest), unlike Demand and Controlled
+  Load (exactly as ticked). A new naming a retailer uses goes in with a test in `tests/test_plan_types.py`.
 - `holidays` has **no upper limit** in `pyproject.toml` (2026-12-20: Home Assistant 2026.12.3 ships 0.111, 2026.11 had
   0.107; an integration's requirement is met by the one Home Assistant has, and a cap below it made hassfest fail and
   pip install a second copy). The test requirements keep `<0.110` while CI's tests need a Home Assistant whose botocore
